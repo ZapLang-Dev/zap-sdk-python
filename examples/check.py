@@ -1,11 +1,11 @@
 """python examples/check.py [project-dir]"""
 import sys
 
-from zap_sdk import ZapClient
+from zepa_sdk import ZepaClient
 
-zap = ZapClient()  # binary from PATH; pass binary= to override
-print(zap.version())
-result = zap.check(sys.argv[1] if len(sys.argv) > 1 else ".")
+zepa = ZepaClient()  # binary from PATH; pass binary= to override
+print(zepa.version())
+result = zepa.check(sys.argv[1] if len(sys.argv) > 1 else ".")
 if result.ok:
     print("ok:", result.project)
 else:

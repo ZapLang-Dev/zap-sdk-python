@@ -1,8 +1,8 @@
-"""zap-sdk — stdlib-only wrapper around the zap CLI.
+"""zepa-sdk — stdlib-only wrapper around the zepa CLI.
 
 Parses both legacy ``check --json`` (flattened diagnostic) and schema v1
-({schema:"zap.check", schema_version:1, diagnostics[]}). No shell,
-timeout + output caps, structured errors. Requires a zap binary.
+({schema:"zepa.check", schema_version:1, diagnostics[]}). No shell,
+timeout + output caps, structured errors. Requires a zepa binary.
 """
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
-__all__ = ["ZapClient", "ZapCliError", "Diagnostic", "CheckResult", "parse_check_json"]
+__all__ = ["ZepaClient", "ZepaCliError", "Diagnostic", "CheckResult", "parse_check_json"]
 __version__ = "0.1.0"
 
 
-class ZapCliError(Exception):
+class ZepaCliError(Exception):
     def __init__(self, message: str, *, code: Optional[int] = None,
                  diagnostics: Optional[list] = None, stdout: str = "", stderr: str = ""):
         super().__init__(message)
@@ -60,7 +60,7 @@ def parse_check_json(text: str) -> CheckResult:
     try:
         payload = json.loads(text)
     except (ValueError, TypeError):
-        raise ZapCliError("zap check --json did not return JSON", stdout=text)
+        raise ZepaCliError("zepa check --json did not return JSON", stdout=text)
     if isinstance(payload.get("diagnostics"), list):
         return CheckResult(ok=bool(payload.get("ok")), schema=payload.get("schema"),
                            schema_version=payload.get("schema_version"),
@@ -78,8 +78,8 @@ class RawResult:
     stderr: str
 
 
-class ZapClient:
-    def __init__(self, binary: str = "zap", timeout: float = 30.0,
+class ZepaClient:
+    def __init__(self, binary: str = "zepa", timeout: float = 30.0,
                  max_output_bytes: int = 8 * 1024 * 1024, cwd: Optional[str] = None):
         self.binary = binary
         self.timeout = timeout
@@ -92,17 +92,17 @@ class ZapClient:
                                   shell=False, capture_output=True, text=True,
                                   timeout=self.timeout)
         except FileNotFoundError as e:
-            raise ZapCliError(f"cannot start zap binary {self.binary!r}: {e}")
+            raise ZepaCliError(f"cannot start zepa binary {self.binary!r}: {e}")
         except subprocess.TimeoutExpired:
-            raise ZapCliError(f"zap {args[0]} timed out after {self.timeout}s")
+            raise ZepaCliError(f"zepa {args[0]} timed out after {self.timeout}s")
         if len(proc.stdout) + len(proc.stderr) > self.max_output_bytes:
-            raise ZapCliError(f"zap {args[0]} output exceeded {self.max_output_bytes} bytes")
+            raise ZepaCliError(f"zepa {args[0]} output exceeded {self.max_output_bytes} bytes")
         return RawResult(code=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
 
     def check(self, path: str = ".", cwd: Optional[str] = None) -> CheckResult:
         r = self.run_raw(["check", "--json", path], cwd=cwd)
         if r.code == 2:
-            raise ZapCliError("zap check usage error", code=2, stdout=r.stdout, stderr=r.stderr)
+            raise ZepaCliError("zepa check usage error", code=2, stdout=r.stdout, stderr=r.stderr)
         result = parse_check_json(r.stdout)
         result.exit_code = r.code
         return result
@@ -133,6 +133,6 @@ class ZapClient:
     def version(self, cwd: Optional[str] = None) -> str:
         r = self.run_raw(["--version"], cwd=cwd)
         if r.code != 0:
-            raise ZapCliError("zap --version failed", code=r.code,
+            raise ZepaCliError("zepa --version failed", code=r.code,
                               stdout=r.stdout, stderr=r.stderr)
         return r.stdout.strip()

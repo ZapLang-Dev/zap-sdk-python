@@ -3,18 +3,18 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "zap-sdk"
+name = "zepa-sdk"
 version = "0.2.0"
-description = "Python SDK + AI-agent tool SDK for the Zap programming language CLI: check (JSON diagnostics), run, test, build, fmt, lint, doctor, deny-by-default tools with audit log."
+description = "Python SDK + AI-agent tool SDK for the Zepa programming language CLI: check (JSON diagnostics), run, test, build, fmt, lint, doctor, deny-by-default tools with audit log."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-keywords = ["zap", "zaplang", "sdk", "cli", "diagnostics"]
+keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics"]
 classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: MIT License"]
 
 [project.urls]
-Homepage = "https://github.com/ZapLang-Dev/ZAP-Docs"
-Repository = "https://github.com/ZapLang-Dev/zap-sdk-python"
+Homepage = "https://github.com/ZepaLang-Dev/Zepa-Docs"
+Repository = "https://github.com/ZepaLang-Dev/zepa-sdk-python"
 
 [tool.setuptools.packages.find]
 where = ["src"]

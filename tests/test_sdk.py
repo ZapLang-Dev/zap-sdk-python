@@ -3,6 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import zepa_sdk  # noqa: E402
 from zepa_sdk import ZepaClient, ZepaCliError, parse_check_json  # noqa: E402
 
 FAKE = os.path.join(os.path.dirname(__file__), "fake-zepa.mjs")
@@ -11,7 +12,14 @@ FAKE = os.path.join(os.path.dirname(__file__), "fake-zepa.mjs")
 class TestSdk(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.zepa = ZepaClient(binary=FAKE)
+        # Via node + binary_args: no dependence on the fake's exec bit
+        # surviving a GitHub web-UI upload.
+        cls.zepa = ZepaClient(binary="node", binary_args=[FAKE])
+
+    def test_defaults(self):
+        self.assertEqual(ZepaClient().binary, "zepa")
+        self.assertEqual(ZepaClient().binary_args, [])
+        self.assertEqual(zepa_sdk.__version__, "0.2.0")
 
     def test_check_ok(self):
         r = self.zepa.check("good")
@@ -36,7 +44,7 @@ class TestSdk(unittest.TestCase):
 
     def test_run_version_doctor(self):
         self.assertIn("hello from zepa", self.zepa.run("main.zp").stdout)
-        self.assertEqual(self.zepa.version(), "zepa 2.11.19")
+        self.assertEqual(self.zepa.version(), "zepa 2.12.0")
         self.assertTrue(self.zepa.doctor()["payload"]["ok"])
 
     def test_test_build_init_add_remove_clean(self):

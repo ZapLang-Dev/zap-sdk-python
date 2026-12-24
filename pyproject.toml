@@ -8,13 +8,30 @@ version = "0.2.0"
 description = "Python SDK + AI-agent tool SDK for the Zepa programming language CLI: check (JSON diagnostics), run, test, build, fmt, lint, doctor, deny-by-default tools with audit log."
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "ZepaLang-Dev" }]
 requires-python = ">=3.10"
-keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics"]
-classifiers = ["Programming Language :: Python :: 3", "License :: OSI Approved :: MIT License"]
+keywords = ["zepa", "zepalang", "sdk", "cli", "diagnostics", "ai-agent", "programming-language"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Compilers",
+]
 
 [project.urls]
-Homepage = "https://github.com/ZepaLang-Dev/Zepa-Docs"
+Homepage = "https://zepalang-dev.github.io/Zepa-Docs/"
+Documentation = "https://zepalang-dev.github.io/Zepa-Docs/"
 Repository = "https://github.com/ZepaLang-Dev/zepa-sdk-python"
+Issues = "https://github.com/ZepaLang-Dev/zepa-sdk-python/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+zepa_sdk = ["py.typed"]

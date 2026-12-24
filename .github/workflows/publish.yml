@@ -1,0 +1,92 @@
+name: Publish to PyPI
+
+# Manual only: publishing is owner-gated. Preferred path is PyPI Trusted
+# Publishing (OIDC, no stored token) via a pending publisher registered
+# for project `zepa-sdk`, owner ZepaLang-Dev, repo zepa-sdk-python,
+# workflow publish.yml, environment pypi (or testpypi for the rehearsal).
+# Fallback: if the PYPI_API_TOKEN secret is set (TEST_PYPI_API_TOKEN for
+# TestPyPI), that token is used instead and OIDC is skipped. Delete the
+# secret to return to trusted publishing. See PUBLISH.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Registry to publish to"
+        type: choice
+        options: [pypi, testpypi]
+        default: pypi
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4 # tests run a fake zepa CLI (.mjs)
+        with:
+          node-version: 20
+      - name: Test
+        run: python -m unittest discover -s tests -v
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.target }}
+      url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/p/zepa-sdk' || 'https://pypi.org/p/zepa-sdk' }}
+    permissions:
+      id-token: write # PyPI Trusted Publishing (OIDC)
+    env:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+      TEST_PYPI_API_TOKEN: ${{ secrets.TEST_PYPI_API_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      # Token fallback (only when the matching secret is set).
+      - name: Publish to PyPI (API token fallback)
+        if: inputs.target == 'pypi' && env.PYPI_API_TOKEN != ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+      - name: Publish to TestPyPI (API token fallback)
+        if: inputs.target == 'testpypi' && env.TEST_PYPI_API_TOKEN != ''
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.TEST_PYPI_API_TOKEN }}
+          repository-url: https://test.pypi.org/legacy/
+      # Trusted publishing (no token secret set): OIDC, nothing stored.
+      - name: Publish (Trusted Publishing / OIDC)
+        if: (inputs.target == 'pypi' && env.PYPI_API_TOKEN == '') || (inputs.target == 'testpypi' && env.TEST_PYPI_API_TOKEN == '')
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

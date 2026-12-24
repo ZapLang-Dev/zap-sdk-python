@@ -1,7 +1,9 @@
-"""python examples/check.py [project-dir]"""
+"""python examples/check.py [project-dir]  (needs a real zepa binary)"""
+import os
 import sys
 
-from zepa_sdk import ZepaClient
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from zepa_sdk import ZepaClient  # noqa: E402
 
 zepa = ZepaClient()  # binary from PATH; pass binary= to override
 print(zepa.version())

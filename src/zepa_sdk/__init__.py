@@ -11,8 +11,11 @@ import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
-__all__ = ["ZepaClient", "ZepaCliError", "Diagnostic", "CheckResult", "parse_check_json"]
-__version__ = "0.1.0"
+from .agent import Tool, ToolRegistry, grant_covers, validate_input  # noqa: E402
+
+__all__ = ["ZepaClient", "ZepaCliError", "Diagnostic", "CheckResult", "RawResult",
+           "parse_check_json", "Tool", "ToolRegistry", "grant_covers", "validate_input"]
+__version__ = "0.2.0"
 
 
 class ZepaCliError(Exception):
@@ -79,16 +82,19 @@ class RawResult:
 
 
 class ZepaClient:
-    def __init__(self, binary: str = "zepa", timeout: float = 30.0,
-                 max_output_bytes: int = 8 * 1024 * 1024, cwd: Optional[str] = None):
+    def __init__(self, binary: str = "zepa", binary_args: Sequence[str] = (),
+                 timeout: float = 30.0, max_output_bytes: int = 8 * 1024 * 1024,
+                 cwd: Optional[str] = None):
         self.binary = binary
+        self.binary_args = list(binary_args)
         self.timeout = timeout
         self.max_output_bytes = max_output_bytes
         self.cwd = cwd
 
     def run_raw(self, args: Sequence[str], cwd: Optional[str] = None) -> RawResult:
         try:
-            proc = subprocess.run([self.binary, *args], cwd=cwd or self.cwd,
+            proc = subprocess.run([self.binary, *self.binary_args, *args],
+                                  cwd=cwd or self.cwd,
                                   shell=False, capture_output=True, text=True,
                                   timeout=self.timeout)
         except FileNotFoundError as e:
@@ -129,6 +135,24 @@ class ZepaClient:
 
     def doctor(self, dir: Optional[str] = None, cwd: Optional[str] = None) -> dict:
         return self._json_command(["doctor", "--json"] + ([dir] if dir else []), cwd=cwd)
+
+    def test(self, path: str = ".", cwd: Optional[str] = None) -> dict:
+        return self._json_command(["test", "--json", path], cwd=cwd)
+
+    def build(self, path: str = ".", cwd: Optional[str] = None) -> dict:
+        return self._json_command(["build", "--json", path], cwd=cwd)
+
+    def init(self, name: str, cwd: Optional[str] = None) -> RawResult:
+        return self.run_raw(["init", name], cwd=cwd)
+
+    def add(self, pkg: str, cwd: Optional[str] = None) -> RawResult:
+        return self.run_raw(["add", pkg], cwd=cwd)
+
+    def remove(self, pkg: str, cwd: Optional[str] = None) -> RawResult:
+        return self.run_raw(["remove", pkg], cwd=cwd)
+
+    def clean(self, path: str = ".", cwd: Optional[str] = None) -> RawResult:
+        return self.run_raw(["clean", path], cwd=cwd)
 
     def version(self, cwd: Optional[str] = None) -> str:
         r = self.run_raw(["--version"], cwd=cwd)
